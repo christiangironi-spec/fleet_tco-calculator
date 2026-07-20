@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vandy — Calcolatore del costo della gestione manuale</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --navy:#0e1b2c;
+    --navy-2:#152a44;
+    --steel:#5f7186;
+    --steel-light:#8ba0b6;
+    --amber:#e8a54b;
+    --amber-deep:#c9832a;
+    --paper:#f5f2ec;
+    --paper-2:#ebe6dc;
+    --ink:#0e1b2c;
+    --red:#c85a4a;
+    --green:#4a8c6f;
+    --line:rgba(14,27,44,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1160px;margin:0 auto;padding:32px 24px 80px}
+
+  /* header */
+  header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:8px}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--steel);margin-bottom:14px;
+  }
+  h1{
+    font-family:'Fraunces',serif;font-weight:600;
+    font-size:clamp(28px,4vw,44px);line-height:1.08;
+    letter-spacing:-.01em;max-width:20ch;
+  }
+  h1 em{font-style:italic;color:var(--amber-deep)}
+  .sub{margin-top:16px;max-width:60ch;color:var(--navy-2);font-size:15.5px}
+
+  /* scenario toggle */
+  .scenario-bar{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    margin:30px 0 26px;padding:16px 18px;
+    background:var(--navy);border-radius:10px;
+  }
+  .scenario-bar .lbl{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--steel-light);
+  }
+  .seg{display:flex;gap:4px;background:rgba(255,255,255,.06);padding:4px;border-radius:8px}
+  .seg button{
+    font-family:'Inter',sans-serif;font-size:13.5px;font-weight:500;
+    color:var(--steel-light);background:transparent;border:none;cursor:pointer;
+    padding:8px 16px;border-radius:6px;transition:all .18s ease;
+  }
+  .seg button:hover{color:#fff}
+  .seg button.active{background:var(--amber);color:var(--navy);font-weight:600}
+  .scenario-note{
+    color:var(--steel-light);font-size:12.5px;margin-left:auto;
+    font-style:italic;max-width:32ch;
+  }
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+  .panel{
+    background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:24px 24px 8px;
+  }
+  .panel h2{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--steel);
+    margin-bottom:4px;
+  }
+  .panel .ph-sub{font-size:13px;color:var(--steel);margin-bottom:22px}
+
+  /* sliders */
+  .field{margin-bottom:22px}
+  .field-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+  .field-label{font-size:14px;font-weight:500;color:var(--navy)}
+  .field-hint{font-size:11.5px;color:var(--steel);margin-top:2px;max-width:38ch;line-height:1.35}
+  .field-val{
+    font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;
+    color:var(--navy);background:var(--paper-2);padding:3px 10px;border-radius:5px;
+    white-space:nowrap;
+  }
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:4px;
+    background:var(--paper-2);border-radius:3px;outline:none;margin-top:4px;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;
+    background:var(--navy);cursor:pointer;border:3px solid #fff;
+    box-shadow:0 1px 4px rgba(14,27,44,.35);transition:transform .1s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12)}
+  input[type=range]::-moz-range-thumb{
+    width:20px;height:20px;border-radius:50%;background:var(--navy);
+    cursor:pointer;border:3px solid #fff;box-shadow:0 1px 4px rgba(14,27,44,.35);
+  }
+  input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--amber);outline-offset:2px}
+
+  .divider{height:1px;background:var(--line);margin:4px 0 22px}
+  .section-tag{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--amber-deep);margin-bottom:16px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .section-tag::before{content:"";width:18px;height:1px;background:var(--amber-deep)}
+
+  /* results */
+  .result-panel{
+    background:var(--navy);color:#fff;border-radius:12px;padding:26px 26px 24px;
+    position:sticky;top:24px;
+  }
+  .result-panel h2{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--steel-light);margin-bottom:22px;
+  }
+
+  .headline-fig{margin-bottom:8px}
+  .headline-fig .cap{font-size:12.5px;color:var(--steel-light);letter-spacing:.02em;margin-bottom:6px}
+  .big-num{
+    font-family:'Fraunces',serif;font-weight:600;font-size:clamp(38px,6vw,58px);
+    line-height:1;letter-spacing:-.02em;color:var(--amber);
+  }
+  .big-num .cur{font-size:.55em;color:var(--steel-light);margin-right:4px;vertical-align:.08em}
+  .big-sub{font-size:13px;color:var(--steel-light);margin-top:8px}
+  .big-sub b{color:#fff;font-weight:600}
+
+  .bars{margin:26px 0 22px}
+  .bar-row{margin-bottom:18px}
+  .bar-row .bl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+  .bar-row .name{font-size:13px;color:#fff;font-weight:500}
+  .bar-row .amt{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--amber)}
+  .track{height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+  .fill{height:100%;border-radius:4px;transition:width .5s cubic-bezier(.2,.7,.2,1)}
+  .fill.time{background:linear-gradient(90deg,#e8a54b,#c9832a)}
+  .fill.comp{background:linear-gradient(90deg,#7d93ab,#5f7186)}
+  .fill.down{background:linear-gradient(90deg,#c85a4a,#a3453a)}
+
+  .breakdown-note{font-size:11.5px;color:var(--steel-light);line-height:1.5;font-style:italic}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+  .stat{background:rgba(255,255,255,.05);border-radius:9px;padding:15px 16px}
+  .stat .k{font-size:11px;color:var(--steel-light);letter-spacing:.03em;margin-bottom:7px;text-transform:uppercase}
+  .stat .v{font-family:'Fraunces',serif;font-size:26px;font-weight:600;color:#fff;line-height:1}
+  .stat .u{font-size:11.5px;color:var(--steel-light);margin-top:4px}
+
+  .vandy-line{
+    border-top:1px solid rgba(255,255,255,.12);margin-top:20px;padding-top:18px;
+  }
+  .vandy-line .row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+  .vandy-line .row span:first-child{font-size:13px;color:var(--steel-light)}
+  .vandy-line .row span:last-child{font-family:'IBM Plex Mono',monospace;font-size:13.5px;color:#fff}
+  .net-row{margin-top:6px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+  .net-row span:first-child{font-size:14px !important;color:#fff !important;font-weight:600}
+  .net-row span:last-child{font-size:17px !important;color:var(--amber) !important;font-weight:600}
+  .roi-badge{
+    display:inline-block;margin-top:14px;font-family:'IBM Plex Mono',monospace;
+    font-size:12px;color:var(--navy);background:var(--amber);
+    padding:6px 12px;border-radius:6px;font-weight:500;
+  }
+
+  .foot{
+    margin-top:30px;padding-top:20px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--steel);max-width:78ch;line-height:1.6;
+  }
+  .foot b{color:var(--navy-2)}
+
+  /* actions */
+  .actions{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+  .btn{
+    font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;
+    padding:11px 20px;border-radius:8px;border:1px solid var(--navy);
+    background:var(--navy);color:#fff;transition:all .16s ease;
+  }
+  .btn:hover{background:var(--navy-2)}
+  .btn.ghost{background:transparent;color:var(--navy)}
+  .btn.ghost:hover{background:var(--paper-2)}
+
+  /* math panel */
+  .math{
+    margin-top:26px;background:#fff;border:1px solid var(--line);
+    border-radius:12px;overflow:hidden;
+  }
+  .math > summary{
+    list-style:none;cursor:pointer;padding:20px 24px;
+    display:flex;align-items:center;justify-content:space-between;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--steel);user-select:none;
+  }
+  .math > summary::-webkit-details-marker{display:none}
+  .math > summary .chev{transition:transform .2s;color:var(--amber-deep);font-size:15px}
+  .math[open] > summary .chev{transform:rotate(90deg)}
+  .math-body{padding:4px 24px 26px}
+  .formula{
+    border-top:1px solid var(--line);padding:20px 0;
+    display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:start;
+  }
+  @media(max-width:680px){.formula{grid-template-columns:1fr;gap:10px}}
+  .formula:first-child{border-top:none}
+  .formula .fname{font-family:'Fraunces',serif;font-size:17px;font-weight:600;color:var(--navy)}
+  .formula .ftag{
+    display:inline-block;margin-top:7px;font-family:'IBM Plex Mono',monospace;
+    font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:4px;
+  }
+  .ftag.solid{background:rgba(74,140,111,.14);color:var(--green)}
+  .ftag.risk{background:rgba(200,90,74,.13);color:var(--red)}
+  .formula .fdesc{font-size:13px;color:var(--steel);margin-top:10px;line-height:1.5}
+  .eq{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.9;
+    background:var(--paper);border-radius:8px;padding:14px 16px;color:var(--navy-2);
+  }
+  .eq .live{color:var(--amber-deep);font-weight:500}
+  .eq .res{color:var(--navy);font-weight:500;border-bottom:2px solid var(--amber)}
+
+  @media print{
+    @page{margin:14mm}
+    .actions,.math > summary .chev,.field-hint{display:none}
+    .math{border-color:var(--line);break-inside:avoid}
+    .math-body{display:block !important}
+    body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .wrap{padding:0;max-width:100%}
+    .grid{grid-template-columns:1fr 1fr;gap:16px}
+    .result-panel{position:static;break-inside:avoid}
+    .panel,.result-panel{box-shadow:none}
+    input[type=range]{display:none}
+    .field{margin-bottom:12px}
+    .field-top{margin-bottom:0}
+    .scenario-bar{break-inside:avoid}
+    .seg button:not(.active){display:none}
+    .formula{break-inside:avoid}
+    h1{font-size:26px}
+    .print-only{display:block !important}
+  }
+  .print-only{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Vandy Fleet Intelligence — Business Case Tool</div>
+    <h1>Il cliente <em>già</em> gestisce TCO, scadenze e manutenzione.<br>Solo, a mano.</h1>
+    <p class="sub">Questo calcolatore non stima cosa Vandy aggiunge. Rende visibile quello che la gestione manuale — Excel, Outlook, raccoglitori — costa già oggi, e che non compare in nessun report. Muovi i valori sui numeri reali del cliente.</p>
+    <p class="print-only" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--steel);margin-top:12px">
+      Scenario: <span id="printScenario"></span> · Generato il <span id="printDate"></span> · Valori indicativi, da validare con i dati cliente
+    </p>
+  </header>
+
+  <div class="scenario-bar">
+    <span class="lbl">Scenario assunti</span>
+    <div class="seg" id="seg">
+      <button data-s="cons">Conservative</button>
+      <button data-s="exp" class="active">Expected</button>
+      <button data-s="amb">Ambitious</button>
+    </div>
+    <span class="scenario-note" id="scenNote"></span>
+  </div>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div class="panel">
+      <h2>Input — la flotta di oggi</h2>
+      <p class="ph-sub">Parti da qui. Ogni valore è modificabile in meeting.</p>
+
+      <div class="section-tag">Dimensione e costo del lavoro</div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">Veicoli in flotta</span><span class="field-val" id="v_fleet">1.000</span></div>
+        <input type="range" id="fleet" min="100" max="3000" step="50" value="1000">
+      </div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">Persone su gestione flotta (FTE)</span><span class="field-val" id="v_fte">4</span></div>
+        <input type="range" id="fte" min="1" max="20" step="1" value="4">
+        <div class="field-hint">Chi tocca Excel, scadenzari, documenti, telefonate alle officine.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">Costo orario interno pieno</span><span class="field-val" id="v_rate">32 €/h</span></div>
+        <input type="range" id="rate" min="18" max="70" step="1" value="32">
+        <div class="field-hint">Retribuzione + oneri. Conservativo tenersi bassi.</div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-tag">Tempo perso nel manuale</div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">Quota di tempo in lavoro amministrativo evitabile</span><span class="field-val" id="v_admin">45%</span></div>
+        <input type="range" id="admin" min="10" max="80" step="5" value="45">
+        <div class="field-hint">Raccolta dati, aggiornamento fogli, ricerca documenti, inseguimento scadenze, risposte manuali. La parte che uno strumento connesso assorbe.</div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-tag">Scadenze e compliance</div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">Scadenze critiche mancate / anno</span><span class="field-val" id="v_miss">14</span></div>
+        <input type="range" id="miss" min="0" max="80" step="1" value="14">
+        <div class="field-hint">Revisioni, assicurazioni, tagliandi, permessi. Su gestione a calendario Outlook qualcuna sfugge sempre.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">Costo medio di una scadenza mancata</span><span class="field-val" id="v_misscost">380 €</span></div>
+        <input type="range" id="misscost" min="80" max="2000" step="20" value="380">
+        <div class="field-hint">Multa, fermo, sanzione, riprogrammazione. Stima di rischio dichiarata.</div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-tag">Downtime evitabile</div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">Giorni-veicolo di fermo evitabile / anno</span><span class="field-val" id="v_down">90</span></div>
+        <input type="range" id="down" min="0" max="600" step="10" value="90">
+        <div class="field-hint">Fermi anticipabili con visibilità sulla manutenzione, sull'intera flotta.</div>
+      </div>
+
+      <div class="field">
+        <div class="field-top"><span class="field-label">Costo di un giorno di fermo veicolo</span><span class="field-val" id="v_downcost">120 €</span></div>
+        <input type="range" id="downcost" min="30" max="600" step="10" value="120">
+        <div class="field-hint">Mancato utilizzo, sostitutivo, riorganizzazione. Varia molto per tipo di mezzo.</div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="result-panel">
+      <h2>Costo annuo della gestione manuale</h2>
+
+      <div class="headline-fig">
+        <div class="cap">Valore recuperabile stimato — anno</div>
+        <div class="big-num"><span class="cur">€</span><span id="total">0</span></div>
+        <div class="big-sub">Circa <b id="perveh">0 €</b> per veicolo / anno · <b id="permonth">0 €</b> al mese</div>
+      </div>
+
+      <div class="bars">
+        <div class="bar-row">
+          <div class="bl"><span class="name">Tempo amministrativo recuperato</span><span class="amt" id="a_time">€0</span></div>
+          <div class="track"><div class="fill time" id="f_time" style="width:0%"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bl"><span class="name">Rischio scadenze evitato</span><span class="amt" id="a_comp">€0</span></div>
+          <div class="track"><div class="fill comp" id="f_comp" style="width:0%"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bl"><span class="name">Downtime evitato</span><span class="amt" id="a_down">€0</span></div>
+          <div class="track"><div class="fill down" id="f_down" style="width:0%"></div></div>
+        </div>
+      </div>
+      <p class="breakdown-note">Il tempo amministrativo è la voce più difendibile: è denaro già speso, non un beneficio ipotetico. Le altre due sono stime di rischio, dichiarate come tali.</p>
+
+      <div class="split">
+        <div class="stat">
+          <div class="k">Ore/anno liberate</div>
+          <div class="v" id="hours">0</div>
+          <div class="u">tempo persona restituito</div>
+        </div>
+        <div class="stat">
+          <div class="k">Equivalente</div>
+          <div class="v" id="fteEq">0</div>
+          <div class="u">FTE di lavoro manuale</div>
+        </div>
+      </div>
+
+      <div class="vandy-line">
+        <div class="row"><span>Valore recuperabile / anno</span><span id="vl_gain">€0</span></div>
+        <div class="row"><span>Costo Vandy stimato / anno <span style="opacity:.6">(indicativo)</span></span><span id="vl_cost">€0</span></div>
+        <div class="row net-row"><span>Beneficio netto anno 1</span><span id="vl_net">€0</span></div>
+        <div class="roi-badge" id="roi">Ritorno —×</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">
+    <b>Come leggere questo strumento.</b> Non promette un risparmio: costruisce un business case sui numeri del cliente, partendo da assunti conservativi. Il valore più solido è il tempo amministrativo, calcolato come <b>ore evitabili × costo orario interno</b>. Le voci compliance e downtime sono stime di rischio, esplicitate come tali e sempre modificabili. Il costo Vandy indicativo usa un prezzo medio per veicolo/mese a scopo di orientamento — la cifra contrattuale vera va presa dalla proposta. Un business case costruito sui numeri del cliente, anche prudenti, regge davanti al Finance meglio di uno basato su benchmark esterni.
+  </p>
+
+  <div class="actions">
+    <button class="btn" onclick="exportPDF()">Esporta scenario in PDF</button>
+    <button class="btn ghost" onclick="document.getElementById('mathPanel').open = true; document.getElementById('mathPanel').scrollIntoView({behavior:'smooth'})">Mostra come calcoliamo</button>
+  </div>
+
+  <details class="math" id="mathPanel">
+    <summary><span>Come leggiamo questi numeri</span><span class="chev">›</span></summary>
+    <div class="math-body">
+
+      <div class="formula">
+        <div>
+          <div class="fname">Tempo amministrativo recuperato</div>
+          <span class="ftag solid">Voce solida · denaro già speso</span>
+          <div class="fdesc">La quota di tempo persona che oggi va in lavoro manuale evitabile: raccolta dati, aggiornamento fogli, ricerca documenti, inseguimento scadenze. Non è un beneficio ipotetico, è costo che il cliente sostiene già ora.</div>
+        </div>
+        <div class="eq">
+          ore liberate = FTE × 1.600 h/anno × % evitabile<br>
+          <span style="opacity:.6">= </span><span class="live" id="m_fte">4</span> × 1.600 × <span class="live" id="m_admin">45%</span> = <span class="res" id="m_hours">0</span> ore<br><br>
+          valore = ore liberate × costo orario<br>
+          <span style="opacity:.6">= </span><span class="res" id="m_hours2">0</span> × <span class="live" id="m_rate">32 €</span> = <span class="res" id="m_time">€0</span>
+        </div>
+      </div>
+
+      <div class="formula">
+        <div>
+          <div class="fname">Rischio scadenze evitato</div>
+          <span class="ftag risk">Stima di rischio · dichiarata</span>
+          <div class="fdesc">Non "quante ne mancherai con Vandy", ma quanto costa oggi gestirle a calendario. Il costo medio è una media pesata: alcune scadenze costano una riprogrammazione, altre un fermo più una sanzione.</div>
+        </div>
+        <div class="eq">
+          valore = scadenze mancate/anno × costo medio<br>
+          <span style="opacity:.6">= </span><span class="live" id="m_miss">14</span> × <span class="live" id="m_misscost">380 €</span> = <span class="res" id="m_comp">€0</span>
+        </div>
+      </div>
+
+      <div class="formula">
+        <div>
+          <div class="fname">Downtime evitabile</div>
+          <span class="ftag risk">Stima di rischio · dichiarata</span>
+          <div class="fdesc">Solo i fermi anticipabili con visibilità sulla manutenzione dell'intera flotta, non tutti i fermi. Il costo giornaliero varia molto per tipo di mezzo.</div>
+        </div>
+        <div class="eq">
+          valore = giorni-fermo evitabili × costo/giorno<br>
+          <span style="opacity:.6">= </span><span class="live" id="m_down">90</span> × <span class="live" id="m_downcost">120 €</span> = <span class="res" id="m_downv">€0</span>
+        </div>
+      </div>
+
+      <div class="formula">
+        <div>
+          <div class="fname">Ritorno sul costo piattaforma</div>
+          <span class="ftag solid">Orientamento</span>
+          <div class="fdesc">Mette il valore recuperato contro un costo Vandy indicativo. La cifra contrattuale vera va presa dalla proposta: qui serve solo l'ordine di grandezza.</div>
+        </div>
+        <div class="eq">
+          costo Vandy = veicoli × <span class="live" id="m_ppvm">6 €</span>/mese × 12<br>
+          <span style="opacity:.6">= </span><span class="res" id="m_vandy">€0</span> /anno<br><br>
+          ritorno = valore totale ÷ costo Vandy = <span class="res" id="m_roi">0×</span>
+        </div>
+      </div>
+
+    </div>
+  </details>
+</div>
+
+<script>
+  const scenarios = {
+    cons: { admin:30, miss:6,  misscost:250, down:40,  downcost:80,  note:"Miglioramento minimo, adozione parziale. Difendibile con un CFO scettico." },
+    exp:  { admin:45, miss:14, misscost:380, down:90,  downcost:120, note:"Beneficio realistico da piena adozione sullo scope concordato." },
+    amb:  { admin:60, miss:28, misscost:520, down:180, downcost:180, note:"Integrazioni più profonde, automazione, governance avanzata." }
+  };
+
+  // Vandy indicative pricing (per vehicle / month) — orientation only
+  const VANDY_PPVM = 6;
+
+  const ids = ["fleet","fte","rate","admin","miss","misscost","down","downcost"];
+  const el = {};
+  ids.forEach(i => el[i] = document.getElementById(i));
+
+  const eur = n => new Intl.NumberFormat('it-IT').format(Math.round(n));
+  const eur0 = n => "€" + eur(n);
+
+  function applyScenario(s){
+    const c = scenarios[s];
+    el.admin.value = c.admin;
+    el.miss.value = c.miss;
+    el.misscost.value = c.misscost;
+    el.down.value = c.down;
+    el.downcost.value = c.downcost;
+    document.getElementById("scenNote").textContent = c.note;
+    calc();
+  }
+
+  function calc(){
+    const fleet = +el.fleet.value;
+    const fte = +el.fte.value;
+    const rate = +el.rate.value;
+    const admin = +el.admin.value;
+    const miss = +el.miss.value;
+    const misscost = +el.misscost.value;
+    const down = +el.down.value;
+    const downcost = +el.downcost.value;
+
+    // labels
+    document.getElementById("v_fleet").textContent = eur(fleet);
+    document.getElementById("v_fte").textContent = fte;
+    document.getElementById("v_rate").textContent = rate + " €/h";
+    document.getElementById("v_admin").textContent = admin + "%";
+    document.getElementById("v_miss").textContent = miss;
+    document.getElementById("v_misscost").textContent = eur(misscost) + " €";
+    document.getElementById("v_down").textContent = down;
+    document.getElementById("v_downcost").textContent = eur(downcost) + " €";
+
+    // working hours per FTE / year (conservative: 1600 productive h)
+    const HRS = 1600;
+    const hoursFreed = fte * HRS * (admin/100);
+    const timeVal = hoursFreed * rate;
+    const compVal = miss * misscost;
+    const downVal = down * downcost;
+    const total = timeVal + compVal + downVal;
+
+    const max = Math.max(timeVal, compVal, downVal, 1);
+    document.getElementById("f_time").style.width = (timeVal/max*100)+"%";
+    document.getElementById("f_comp").style.width = (compVal/max*100)+"%";
+    document.getElementById("f_down").style.width = (downVal/max*100)+"%";
+    document.getElementById("a_time").textContent = eur0(timeVal);
+    document.getElementById("a_comp").textContent = eur0(compVal);
+    document.getElementById("a_down").textContent = eur0(downVal);
+
+    document.getElementById("total").textContent = eur(total);
+    document.getElementById("perveh").textContent = eur(total/fleet) + " €";
+    document.getElementById("permonth").textContent = eur(total/12) + " €";
+    document.getElementById("hours").textContent = eur(hoursFreed);
+    document.getElementById("fteEq").textContent = (hoursFreed/HRS).toFixed(1);
+
+    const vandyCost = fleet * VANDY_PPVM * 12;
+    const net = total - vandyCost;
+    const roi = total / vandyCost;
+    document.getElementById("vl_gain").textContent = eur0(total);
+    document.getElementById("vl_cost").textContent = eur0(vandyCost);
+    document.getElementById("vl_net").textContent = eur0(net);
+    document.getElementById("roi").textContent = "Ritorno " + roi.toFixed(1) + "× sul costo piattaforma";
+
+    // math panel live values
+    document.getElementById("m_fte").textContent = fte;
+    document.getElementById("m_admin").textContent = admin + "%";
+    document.getElementById("m_hours").textContent = eur(hoursFreed);
+    document.getElementById("m_hours2").textContent = eur(hoursFreed);
+    document.getElementById("m_rate").textContent = rate + " €";
+    document.getElementById("m_time").textContent = eur0(timeVal);
+    document.getElementById("m_miss").textContent = miss;
+    document.getElementById("m_misscost").textContent = eur(misscost) + " €";
+    document.getElementById("m_comp").textContent = eur0(compVal);
+    document.getElementById("m_down").textContent = down;
+    document.getElementById("m_downcost").textContent = eur(downcost) + " €";
+    document.getElementById("m_downv").textContent = eur0(downVal);
+    document.getElementById("m_ppvm").textContent = VANDY_PPVM + " €";
+    document.getElementById("m_vandy").textContent = eur0(vandyCost);
+    document.getElementById("m_roi").textContent = roi.toFixed(1) + "×";
+  }
+
+  function currentScenarioName(){
+    const a = document.querySelector("#seg button.active");
+    return a ? a.textContent : "";
+  }
+
+  function exportPDF(){
+    document.getElementById("mathPanel").open = true;
+    document.getElementById("printScenario").textContent = currentScenarioName();
+    document.getElementById("printDate").textContent =
+      new Date().toLocaleDateString("it-IT", {day:"2-digit",month:"long",year:"numeric"});
+    const prevTitle = document.title;
+    document.title = "Vandy — Business Case (" + currentScenarioName() + ")";
+    window.print();
+    setTimeout(()=>{ document.title = prevTitle; }, 500);
+  }
+
+  ids.forEach(i => el[i].addEventListener("input", calc));
+  document.querySelectorAll("#seg button").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      document.querySelectorAll("#seg button").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active");
+      applyScenario(b.dataset.s);
+    });
+  });
+
+  applyScenario("exp");
+</script>
+</body>
+</html>
